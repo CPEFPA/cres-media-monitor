@@ -1,0 +1,41 @@
+╔═══════════════════════════════════════════════════════════╗
+║         CRES MEDIA MONITOR - GUIDE UTILISATEUR            ║
+╚═══════════════════════════════════════════════════════════╝
+
+🎯 COMMENT UTILISER L'APPLICATION
+
+1️⃣ LANCER L'APPLICATION
+   - Ouvrir PowerShell
+   - Taper : cd $env:USERPROFILE\Desktop\CRES-MEDIA-MONITOR-APP
+   - Taper : .\lancer-cres.ps1
+   - Le navigateur s'ouvre automatiquement
+
+2️⃣ SE CONNECTER
+   - Compte administrateur : admin / admin123
+   - Pour créer un compte : cliquer sur "S'inscrire ici"
+
+3️⃣ FONCTIONNALITÉS PRINCIPALES
+
+   📻 MÉDIAS : Ajouter vos radios/TV partenaires
+   📺 DIFFUSIONS : Enregistrer chaque diffusion
+   📥 IMPORT : Importer plusieurs diffusions via Excel/CSV
+   📊 TABLEAU DE BORD : Voir vos statistiques
+   📄 RAPPORTS : Générer des rapports PDF
+
+4️⃣ ISOLATION DES DONNÉES
+   - Chaque agent ne voit QUE ses propres données
+   - L'administrateur voit tout
+   - Les données sont sauvegardées dans Google Drive
+
+5️⃣ FORMAT DU FICHIER CSV POUR IMPORT
+   Colonnes requises : date, media, titre, type, duree
+   Exemple :
+   2026-07-15,Radio Lomé,Journal du matin,emission,30
+
+6️⃣ SUPPORT
+   En cas de problème, contactez l'administrateur.
+
+═══════════════════════════════════════════════════════════
+Version : 1.0 - Production
+Date : 15 juillet 2026
+═══════════════════════════════════════════════════════════

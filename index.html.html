@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRES MEDIA MONITOR - Plateforme de Valorisation Culturelle</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CRES Monitor">
+    
+    <!-- Bibliothèques externes -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; background: #f4f4f4; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        
+        /* ===== ÉCRAN D'AUTHENTIFICATION ===== */
+        .auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 2rem; }
+        .auth-box { background: white; padding: 3rem 2.5rem; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); max-width: 420px; width: 100%; }
+        .auth-logo { text-align: center; margin-bottom: 2rem; }
+        .auth-logo-icon { width: 80px; height: 80px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 2.5rem; font-weight: bold; margin-bottom: 1rem; }
+        .auth-logo h2 { color: #333; margin-bottom: 0.5rem; }
+        .auth-logo p { color: #666; font-size: 0.9rem; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+        .form-group input, .form-group select { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; transition: border-color 0.3s; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #667eea; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 0.75rem 2rem; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; width: 100%; transition: opacity 0.3s; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-secondary { background: white; color: #667eea; padding: 0.75rem 1.5rem; border: 2px solid #667eea; border-radius: 5px; cursor: pointer; margin-right: 0.5rem; transition: all 0.3s; }
+        .btn-secondary:hover { background: #667eea; color: white; }
+        .btn-danger { background: #f44336; color: white; padding: 0.5rem 1rem; border: none; border-radius: 5px; cursor: pointer; transition: opacity 0.3s; }
+        .btn-danger:hover { opacity: 0.9; }
+        .auth-info { margin-top: 1.5rem; padding: 1rem; background: #f9f9f9; border-radius: 5px; font-size: 0.85rem; color: #666; }
+        .auth-error { background: #ffebee; color: #c62828; padding: 0.75rem; border-radius: 5px; margin-bottom: 1rem; display: none; font-size: 0.9rem; }
+        .auth-switch { text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: #666; }
+        .auth-switch a { color: #667eea; cursor: pointer; font-weight: 600; text-decoration: none; }
+        .auth-switch a:hover { text-decoration: underline; }
+        
+        /* ===== APPLICATION PRINCIPALE ===== */
+        .main-app { display: none; }
+        header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem 0; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .user-badge { display: flex; align-items: center; gap: 0.75rem; background: rgba(255,255,255,0.15); padding: 0.5rem 1rem; border-radius: 25px; }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: white; color: #667eea; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .btn-logout { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 0.4rem 0.8rem; border-radius: 15px; cursor: pointer; transition: background 0.3s; }
+        .btn-logout:hover { background: rgba(255,255,255,0.3); }
+        
+        /* ===== INDICATEUR CLOUD ===== */
+        .cloud-status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 15px; font-size: 0.8rem; background: rgba(255,255,255,0.2); color: white; margin-right: 0.5rem; }
+        .cloud-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffc107; }
+        .cloud-status.connected .cloud-dot { background: #4CAF50; box-shadow: 0 0 8px #4CAF50; }
+        .cloud-status.offline .cloud-dot { background: #f44336; }
+        .cloud-status.saving .cloud-dot { background: #ffc107; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        
+        /* ===== NAVIGATION ===== */
+        nav { background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; }
+        nav ul { list-style: none; display: flex; gap: 1.5rem; padding: 1rem 0; flex-wrap: wrap; }
+        nav a { text-decoration: none; color: #333; font-weight: 500; cursor: pointer; transition: color 0.3s; }
+        nav a:hover, nav a.active { color: #667eea; }
+        
+        /* ===== CONTENU PRINCIPAL ===== */
+        main { padding: 2rem 0; min-height: calc(100vh - 200px); }
+        .page { display: none; }
+        .page.active { display: block; }
+        .form-section, .list-section { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        .form-section h3, .list-section h3 { margin-bottom: 1rem; color: #333; }
+        
+        /* ===== STATISTIQUES ===== */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card { background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; transition: transform 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-card h3 { color: #667eea; font-size: 1rem; margin-bottom: 0.5rem; }
+        .stat-number { font-size: 2.5rem; font-weight: bold; color: #333; }
+        
+        /* ===== TABLEAUX ===== */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f4f4f4; font-weight: 600; }
+        tr:hover { background: #f9f9f9; }
+        
+        /* ===== NOTIFICATIONS ===== */
+        .notification { position: fixed; top: 20px; right: 20px; padding: 1rem 2rem; background: #4CAF50; color: white; border-radius: 5px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 2000; animation: slideIn 0.3s; }
+        .notification.error { background: #f44336; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        /* ===== GRAPHIQUES ===== */
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+        .chart-card { background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        
+        /* ===== BOÎTES D'INFORMATION ===== */
+        .info-box { background: #e3f2fd; border-left: 4px solid #2196F3; padding: 1rem; border-radius: 5px; margin-bottom: 1rem; font-size: 0.9rem; }
+        .personal-box { background: #e8f5e9; border-left: 4px solid #4CAF50; padding: 1rem; border-radius: 5px; margin-bottom: 1rem; font-size: 0.9rem; }
+        
+        /* ===== ZONE D'IMPORT ===== */
+        .drop-zone { border: 3px dashed #667eea; border-radius: 10px; padding: 3rem 2rem; text-align: center; background: #f9f9ff; cursor: pointer; transition: all 0.3s; margin-bottom: 1.5rem; }
+        .drop-zone:hover { background: #e8ebff; border-color: #764ba2; }
+        
+        /* ===== BADGES DE RÔLE ===== */
+        .role-badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 10px; font-size: 0.75rem; font-weight: 600; color: white; }
+        .role-badge.admin { background: #764ba2; }
+        .role-badge.agent { background: #2196F3; }
+        
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) { 
+            .charts-grid { grid-template-columns: 1fr; } 
+            nav ul { flex-direction: column; gap: 1rem; } 
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== ÉCRAN D'AUTHENTIFICATION ===== -->
+<div id="authScreen" class="auth-screen">
+    <!-- Formulaire de connexion -->
+    <div class="auth-box" id="loginBox">
+        <div class="auth-logo">
+            <div class="auth-logo-icon">C</div>
+            <h2>CRES MEDIA MONITOR</h2>
+            <p>Connectez-vous à votre espace</p>
+        </div>
+        <div class="auth-error" id="loginError"></div>
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Nom d'utilisateur</label>
+                <input type="text" id="loginUsername" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>Mot de passe</label>
+                <input type="password" id="loginPassword" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn-primary" id="loginBtn">Se connecter</button>
+        </form>
+        <div class="auth-switch">Pas encore de compte ? <a onclick="showRegister()">S'inscrire ici</a></div>
+        <div class="auth-info">
+            <strong>Compte administrateur par défaut :</strong><br>
+            Utilisateur : <code>admin</code> | Mot de passe : <code>admin123</code>
+        </div>
+    </div>
+
+    <!-- Formulaire d'inscription -->
+    <div class="auth-box" id="registerBox" style="display:none;">
+        <div class="auth-logo">
+            <div class="auth-logo-icon">C</div>
+            <h2>Créer un compte</h2>
+            <p>Votre espace personnel sera créé automatiquement</p>
+        </div>
+        <div class="auth-error" id="registerError"></div>
+        <form id="registerForm">
+            <div class="form-group">
+                <label>Nom complet *</label>
+                <input type="text" id="regFullname" required placeholder="Ex: Jean Kouassi">
+            </div>
+            <div class="form-group">
+                <label>Nom d'utilisateur *</label>
+                <input type="text" id="regUsername" required placeholder="Ex: jkouassi">
+            </div>
+            <div class="form-group">
+                <label>Mot de passe *</label>
+                <input type="password" id="regPassword" required minlength="4" placeholder="Minimum 4 caractères">
+            </div>
+            <button type="submit" class="btn-primary" id="regBtn">📝 Créer mon espace</button>
+        </form>
+        <div class="auth-switch">Déjà un compte ? <a onclick="showLogin()">Se connecter</a></div>
+    </div>
+</div>
+
+<!-- ===== APPLICATION PRINCIPALE ===== -->
+<div id="mainApp" class="main-app">
+    <header>
+        <div class="container">
+            <div class="header-top">
+                <div>
+                    <h1>CRES MEDIA MONITOR</h1>
+                    <p>Plateforme de valorisation de la diffusion culturelle</p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div class="cloud-status saving" id="cloudStatus">
+                        <span class="cloud-dot"></span>
+                        <span id="cloudText">Connexion...</span>
+                    </div>
+                    <div class="user-badge">
+                        <div class="user-avatar" id="userAvatar">A</div>
+                        <div>
+                            <div id="userName" style="font-weight: 600;">Admin</div>
+                            <div id="userRole" style="font-size: 0.75rem; opacity: 0.9;">Administrateur</div>
+                        </div>
+                        <button class="btn-logout" onclick="logout()">🚪 Déconnexion</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav>
+        <div class="container">
+            <ul id="mainNav"></ul>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Page Accueil -->
+        <div id="accueil" class="page active">
+            <div class="container">
+                <h2>Bienvenue, <span id="welcomeName"></span> !</h2>
+                <div id="welcomeInfo" style="margin-top: 2rem;"></div>
+            </div>
+        </div>
+
+        <!-- Page Médias -->
+        <div id="medias" class="page">
+            <div class="container">
+                <h2>Gestion des médias partenaires</h2>
+                <div id="mediasInfo"></div>
+                <section class="form-section">
+                    <h3>Ajouter un nouveau média</h3>
+                    <form id="mediaForm">
+                        <div class="form-group">
+                            <label>Nom du média *</label>
+                            <input type="text" id="mediaName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Type de média *</label>
+                            <select id="mediaType" required>
+                                <option value="">Sélectionner...</option>
+                                <option value="radio_fm">Radio FM</option>
+                                <option value="radio_web">Radio Web</option>
+                                <option value="tv">Télévision</option>
+                                <option value="bar">Bar</option>
+                                <option value="maquis">Maquis</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary">Enregistrer</button>
+                    </form>
+                </section>
+                <section class="list-section">
+                    <h3>Liste des médias</h3>
+                    <div id="mediaList"></div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Page Diffusions -->
+        <div id="diffusions" class="page">
+            <div class="container">
+                <h2>Enregistrement des diffusions</h2>
+                <div id="diffusionsInfo"></div>
+                <section class="form-section">
+                    <h3>Nouvelle diffusion</h3>
+                    <form id="diffusionForm">
+                        <div class="form-group">
+                            <label>Média partenaire *</label>
+                            <select id="mediaPartner" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Date *</label>
+                            <input type="date" id="diffusionDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Titre du contenu *</label>
+                            <input type="text" id="contentTitle" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Type *</label>
+                            <select id="contentType" required>
+                                <option value="musique">Musique</option>
+                                <option value="emission">Émission</option>
+                                <option value="spectacle">Spectacle</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Durée (minutes)</label>
+                            <input type="number" id="duration" min="0">
+                        </div>
+                        <button type="submit" class="btn-primary">Enregistrer</button>
+                    </form>
+                </section>
+                <section class="list-section">
+                    <h3>Historique des diffusions</h3>
+                    <div id="diffusionList"></div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Page Import -->
+        <div id="import" class="page">
+            <div class="container">
+                <h2>📥 Import intelligent de diffusions</h2>
+                <div id="importInfo"></div>
+                <section class="form-section">
+                    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                        <div style="font-size: 4rem; margin-bottom: 1rem;">📁</div>
+                        <div>Cliquez ici ou glissez-déposez votre fichier Excel/CSV</div>
+                        <div style="font-size: 0.9rem; color: #888; margin-top: 0.5rem;">Formats acceptés : .xlsx, .xls, .csv</div>
+                    </div>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display: none;">
+                    <button class="btn-secondary" onclick="downloadTemplate()">📄 Télécharger un modèle Excel</button>
+                    <div id="importResult" style="margin-top: 1.5rem;"></div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Page Tableau de bord -->
+        <div id="dashboard" class="page">
+            <div class="container">
+                <h2>Tableau de bord</h2>
+                <div id="dashboardInfo"></div>
+                <section class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Médias</h3>
+                        <p class="stat-number" id="totalMedias">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Diffusions</h3>
+                        <p class="stat-number" id="totalDiffusions">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Ce mois</h3>
+                        <p class="stat-number" id="monthDiffusions">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Durée totale</h3>
+                        <p class="stat-number" id="totalDuration">0h</p>
+                    </div>
+                </section>
+                <section class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Évolution (30 derniers jours)</h3>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Top médias</h3>
+                        <canvas id="topMediasChart"></canvas>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Page Rapports -->
+        <div id="rapports" class="page">
+            <div class="container">
+                <h2>📄 Génération de Rapports</h2>
+                <div id="rapportsInfo"></div>
+                <section class="form-section">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div class="form-group">
+                            <label>Période</label>
+                            <select id="reportPeriod">
+                                <option value="week">Cette semaine</option>
+                                <option value="month" selected>Ce mois</option>
+                                <option value="quarter">Ce trimestre</option>
+                                <option value="year">Cette année</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Type de rapport</label>
+                            <select id="reportType">
+                                <option value="synthese">Synthèse générale</option>
+                                <option value="media">Détail par média</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="generateReport()">📊 Générer le rapport</button>
+                </section>
+                <section class="form-section" id="reportPreviewSection" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                        <h3>Aperçu du rapport</h3>
+                        <button class="btn-secondary" onclick="downloadPDF()">📥 Télécharger en PDF</button>
+                    </div>
+                    <div id="reportContent" style="background: white; padding: 2rem; border: 1px solid #ddd;"></div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Page Utilisateurs (Admin uniquement) -->
+        <div id="users" class="page">
+            <div class="container">
+                <h2>👥 Gestion des Utilisateurs</h2>
+                <div class="info-box">
+                    <strong>👑 Mode Administrateur</strong><br>
+                    Vous pouvez voir tous les utilisateurs enregistrés et supprimer des comptes si nécessaire.
+                </div>
+                <section class="list-section">
+                    <h3>📋 Liste des utilisateurs</h3>
+                    <div id="userList"></div>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+// ========== CONFIGURATION ==========
+const API_URL = "https://script.google.com/macros/s/AKfycbyvfOM0X89Y0vendo5Z-0nGkChvwdUAMQCd0P6siJbRN6Ly34LNsmNIUDnzbuz0TytwsQ/exec";
+const DB = { medias: [], diffusions: [], users: [] };
+let currentUser = null;
+let syncInProgress = false;
+
+// ========== FONCTIONS D'ISOLATION DES DONNÉES ==========
+function getMyMedias() {
+    if (currentUser.role === 'admin') return DB.medias;
+    return DB.medias.filter(m => m.owner === currentUser.username);
+}
+
+function getMyDiffusions() {
+    if (currentUser.role === 'admin') return DB.diffusions;
+    return DB.diffusions.filter(d => d.owner === currentUser.username);
+}
+
+function showPersonalInfo(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    if (currentUser.role === 'admin') {
+        container.innerHTML = `<div class="info-box"><strong>👑 Mode Administrateur</strong><br>Vous voyez les données de TOUS les utilisateurs.</div>`;
+    } else {
+        container.innerHTML = `<div class="personal-box"><strong>🔒 Votre espace personnel</strong><br>Vous voyez uniquement VOS propres données.</div>`;
+    }
+}
+
+// ========== SYNCHRONISATION CLOUD ==========
+function setCloudStatus(status, message) {
+    const badge = document.getElementById('cloudStatus');
+    const text = document.getElementById('cloudText');
+    badge.className = 'cloud-status ' + status;
+    text.textContent = message;
+}
+
+async function syncToCloud() {
+    if (syncInProgress || !currentUser) return;
+    syncInProgress = true;
+    setCloudStatus('saving', 'Sauvegarde...');
+    try {
+        await fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action: 'save',
+                username: currentUser.username,
+                medias: getMyMedias(),
+                diffusions: getMyDiffusions()
+            })
+        });
+        setCloudStatus('connected', '☁️ Connecté');
+    } catch (err) {
+        setCloudStatus('offline', '⚠️ Hors-ligne');
+    } finally {
+        syncInProgress = false;
+    }
+}
+
+async function syncFromCloud() {
+    setCloudStatus('saving', 'Chargement...');
+    try {
+        const action = currentUser.role === 'admin' ? 'loadAll' : 'load';
+        const url = `${API_URL}?action=${action}${currentUser.role !== 'admin' ? '&username=' + currentUser.username : ''}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        if (data.medias) DB.medias = data.medias;
+        if (data.diffusions) DB.diffusions = data.diffusions;
+        setCloudStatus('connected', '☁️ Connecté');
+        refreshCurrentPage();
+    } catch (err) {
+        setCloudStatus('offline', '⚠️ Hors-ligne (mode local)');
+    }
+}
+
+function refreshCurrentPage() {
+    const activePage = document.querySelector('.page.active');
+    if (activePage) {
+        if (activePage.id === 'medias') displayMediaList();
+        if (activePage.id === 'diffusions') { populateMediaSelect(); displayDiffusionList(); }
+        if (activePage.id === 'dashboard') updateDashboard();
+    }
+}
+
+// ========== GESTION DE L'AUTHENTIFICATION ==========
+function showLogin() {
+    document.getElementById('loginBox').style.display = 'block';
+    document.getElementById('registerBox').style.display = 'none';
+    document.getElementById('loginError').style.display = 'none';
+}
+
+function showRegister() {
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('registerBox').style.display = 'block';
+    document.getElementById('registerError').style.display = 'none';
+}
+
+async function initSystem() {
+    // Compte admin par défaut (garanti même si le Sheet est vide)
+    DB.users = [{ 
+        username: 'admin', 
+        password: 'admin123', 
+        fullname: 'Administrateur', 
+        role: 'admin', 
+        status: 'active' 
+    }];
+
+    // Charger le backup local
+    const backup = localStorage.getItem('cmm_users_backup');
+    if (backup) {
+        try {
+            const backupUsers = JSON.parse(backup);
+            backupUsers.forEach(u => {
+                if (!DB.users.find(x => x.username === u.username)) {
+                    DB.users.push(u);
+                }
+            });
+        } catch (e) {}
+    }
+
+    // Récupérer la liste complète depuis Google Sheets
+    try {
+        const response = await fetch(`${API_URL}?action=getUsers`);
+        const data = await response.json();
+        if (data.users && data.users.length > 0) {
+            data.users.forEach(u => {
+                if (!DB.users.find(x => x.username === u.username)) {
+                    DB.users.push(u);
+                }
+            });
+        }
+    } catch (err) {
+        // Mode hors-ligne : utiliser les comptes locaux
+    }
+    
+    // Vérifier la session existante
+    const session = localStorage.getItem('cmm_session');
+    if (session) {
+        currentUser = JSON.parse(session);
+        const validUser = DB.users.find(u => u.username === currentUser.username && u.status === 'active');
+        if (validUser) {
+            currentUser = validUser;
+            showApp();
+            syncFromCloud();
+            return;
+        } else {
+            localStorage.removeItem('cmm_session');
+        }
+    }
+    document.getElementById('authScreen').style.display = 'flex';
+}
+
+// Connexion
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const originalText = btn.textContent;
+    btn.textContent = 'Connexion...';
+    btn.disabled = true;
+
+    const userIn = document.getElementById('loginUsername').value.trim().toLowerCase();
+    const passIn = document.getElementById('loginPassword').value;
+
+    try {
+        const response = await fetch(`${API_URL}?action=getUsers`);
+        const data = await response.json();
+        if (data.users) DB.users = data.users;
+
+        // Comparaison en texte (corrige le bug des nombres)
+        const user = DB.users.find(u => u.username === userIn && String(u.password) === String(passIn));
+
+        if (user) {
+            if (user.status !== 'active') {
+                document.getElementById('loginError').textContent = '❌ Compte en attente ou bloqué';
+                document.getElementById('loginError').style.display = 'block';
+            } else {
+                currentUser = user;
+                localStorage.setItem('cmm_session', JSON.stringify(user));
+                showApp();
+                syncFromCloud();
+            }
+        } else {
+            document.getElementById('loginError').textContent = '❌ Identifiants incorrects';
+            document.getElementById('loginError').style.display = 'block';
+        }
+    } catch (err) {
+        document.getElementById('loginError').textContent = '❌ Erreur de connexion au serveur';
+        document.getElementById('loginError').style.display = 'block';
+    } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
+    }
+});
+
+// Inscription
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('regBtn');
+    btn.disabled = true;
+    btn.textContent = 'Création en cours...';
+    
+    const newUsername = document.getElementById('regUsername').value.trim().toLowerCase();
+    const newFullname = document.getElementById('regFullname').value.trim();
+    const newPassword = document.getElementById('regPassword').value;
+    
+    try {
+        await fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action: 'register',
+                username: newUsername,
+                fullname: newFullname,
+                password: newPassword,
+                role: 'agent'
+            })
+        });
+        
+        // Ajouter immédiatement en mémoire locale
+        const newUser = {
+            username: newUsername,
+            fullname: newFullname,
+            password: newPassword,
+            role: 'agent',
+            status: 'active'
+        };
+        
+        if (!DB.users.find(u => u.username === newUsername)) {
+            DB.users.push(newUser);
+        }
+        
+        localStorage.setItem('cmm_users_backup', JSON.stringify(DB.users));
+        
+        showNotification('✅ Compte créé avec succès !');
+        document.getElementById('registerForm').reset();
+        showLogin();
+        
+        // Pré-remplir les champs
+        document.getElementById('loginUsername').value = newUsername;
+        document.getElementById('loginPassword').value = newPassword;
+        
+    } catch (err) {
+        document.getElementById('registerError').textContent = '❌ Erreur de connexion';
+        document.getElementById('registerError').style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '📝 Créer mon espace';
+    }
+});
+
+function showApp() {
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    document.getElementById('userAvatar').textContent = currentUser.fullname.charAt(0).toUpperCase();
+    document.getElementById('userName').textContent = currentUser.fullname;
+    document.getElementById('userRole').textContent = currentUser.role === 'admin' ? '👑 Admin' : '👤 Agent';
+    document.getElementById('welcomeName').textContent = currentUser.fullname;
+    buildNavigation();
+    
+    const welcomeInfo = document.getElementById('welcomeInfo');
+    if (currentUser.role === 'admin') {
+        welcomeInfo.innerHTML = `<div class="info-box"><strong>👑 Mode Administrateur</strong><br>Vous avez accès à toutes les données de tous les utilisateurs.</div>
+        <div style="margin-top: 1rem; padding: 1.5rem; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h3>🎉 Bienvenue dans votre espace d'administration !</h3>
+            <p>Utilisez le menu ci-dessus pour accéder à toutes les fonctionnalités.</p>
+        </div>`;
+    } else {
+        welcomeInfo.innerHTML = `<div class="personal-box"><strong>🔒 Votre espace personnel</strong><br>Vous ne voyez que VOS propres médias et diffusions.</div>
+        <div style="margin-top: 1rem; padding: 1.5rem; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h3>🎉 Bienvenue dans votre espace personnel !</h3>
+            <p>Utilisez le menu ci-dessus pour gérer vos médias et diffusions.</p>
+        </div>`;
+    }
+}
+
+function buildNavigation() {
+    const nav = document.getElementById('mainNav');
+    const items = [
+        { id: 'accueil', label: 'Accueil', roles: ['admin', 'agent'] },
+        { id: 'medias', label: 'Médias', roles: ['admin', 'agent'] },
+        { id: 'diffusions', label: 'Diffusions', roles: ['admin', 'agent'] },
+        { id: 'import', label: '📥 Import', roles: ['admin', 'agent'] },
+        { id: 'dashboard', label: 'Tableau de bord', roles: ['admin', 'agent'] },
+        { id: 'rapports', label: 'Rapports', roles: ['admin', 'agent'] },
+        { id: 'users', label: '👥 Utilisateurs', roles: ['admin'] }
+    ];
+    const visibleItems = items.filter(item => item.roles.includes(currentUser.role));
+    nav.innerHTML = visibleItems.map((item, i) => 
+        `<li><a onclick="showPage('${item.id}', this)" ${i === 0 ? 'class="active"' : ''}>${item.label}</a></li>`
+    ).join('');
+}
+
+function logout() {
+    if (!confirm('Voulez-vous vraiment vous déconnecter ?')) return;
+    localStorage.removeItem('cmm_session');
+    location.reload();
+}
+
+function showPage(pageId, element) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    if (element) element.classList.add('active');
+    
+    if (pageId === 'accueil') showApp();
+    if (pageId === 'medias') { showPersonalInfo('mediasInfo'); displayMediaList(); }
+    if (pageId === 'diffusions') { showPersonalInfo('diffusionsInfo'); populateMediaSelect(); displayDiffusionList(); }
+    if (pageId === 'import') { showPersonalInfo('importInfo'); }
+    if (pageId === 'dashboard') { showPersonalInfo('dashboardInfo'); updateDashboard(); }
+    if (pageId === 'rapports') { showPersonalInfo('rapportsInfo'); }
+    if (pageId === 'users') displayUserList();
+}
+
+// ========== GESTION DES UTILISATEURS (Admin) ==========
+async function displayUserList() {
+    if (currentUser.role !== 'admin') return;
+    const list = document.getElementById('userList');
+    list.innerHTML = '<p>Chargement...</p>';
+    
+    try {
+        const response = await fetch(`${API_URL}?action=getUsers`);
+        const data = await response.json();
+        DB.users = data.users || [];
+        
+        let html = '<table><thead><tr><th>Nom</th><th>Utilisateur</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody>';
+        DB.users.forEach(u => {
+            const roleBadge = u.role === 'admin' ? '<span class="role-badge admin">👑 Admin</span>' : '<span class="role-badge agent">👤 Agent</span>';
+            const statusBadge = u.status === 'active' ? '<span style="color:#4CAF50;">✓ Actif</span>' : '<span style="color:#f44336;">⛔ Bloqué</span>';
+            const isCurrentUser = u.username === currentUser.username;
+            const actions = isCurrentUser 
+                ? '<em style="color:#999;">(vous)</em>'
+                : `<button onclick="deleteUser('${u.username}')" class="btn-danger">🗑️ Supprimer</button>`;
+            html += `<tr><td><strong>${u.fullname}</strong></td><td>${u.username}</td><td>${roleBadge}</td><td>${statusBadge}</td><td>${actions}</td></tr>`;
+        });
+        html += '</tbody></table>';
+        list.innerHTML = html;
+    } catch (err) {
+        list.innerHTML = '<p style="color:red;">Erreur de chargement</p>';
+    }
+}
+
+async function deleteUser(username) {
+    if (currentUser.role !== 'admin' || username === currentUser.username) return;
+    if (!confirm(`Supprimer l'utilisateur ${username} ? Son dossier Drive sera également supprimé.`)) return;
+    
+    try {
+        await fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'deleteUser', username: username })
+        });
+        showNotification('🗑️ Utilisateur supprimé');
+        displayUserList();
+    } catch (err) {
+        showNotification('❌ Erreur lors de la suppression', 'error');
+    }
+}
+
+// ========== GESTION DES MÉDIAS ==========
+document.getElementById('mediaForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    DB.medias.push({ 
+        id: Date.now().toString(), 
+        name: document.getElementById('mediaName').value, 
+        type: document.getElementById('mediaType').value, 
+        owner: currentUser.username 
+    });
+    showNotification('✅ Média ajouté !');
+    e.target.reset();
+    displayMediaList();
+    syncToCloud();
+});
+
+function displayMediaList() {
+    const list = document.getElementById('mediaList');
+    const myMedias = getMyMedias();
+    
+    if (myMedias.length === 0) { 
+        list.innerHTML = '<p>Aucun média. Ajoutez-en un ci-dessus !</p>'; 
+        return; 
+    }
+    
+    let html = '<table><thead><tr><th>Nom</th><th>Type</th>';
+    if (currentUser.role === 'admin') html += '<th>Propriétaire</th>';
+    html += '<th>Actions</th></tr></thead><tbody>';
+    
+    myMedias.forEach(m => {
+        const canDelete = currentUser.role === 'admin' || m.owner === currentUser.username;
+        html += `<tr><td>${m.name}</td><td>${m.type}</td>`;
+        if (currentUser.role === 'admin') html += `<td>${m.owner}</td>`;
+        html += `<td>${canDelete ? `<button onclick="deleteMedia('${m.id}')" class="btn-danger">🗑️</button>` : '-'}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    list.innerHTML = html;
+}
+
+function deleteMedia(id) {
+    const media = DB.medias.find(m => m.id === id);
+    if (!media || (currentUser.role !== 'admin' && media.owner !== currentUser.username)) return;
+    if (!confirm('Supprimer ce média ?')) return;
+    
+    DB.medias = DB.medias.filter(m => m.id !== id);
+    displayMediaList();
+    syncToCloud();
+}
+
+// ========== GESTION DES DIFFUSIONS ==========
+function populateMediaSelect() {
+    const select = document.getElementById('mediaPartner');
+    let html = '<option value="">Sélectionner un média...</option>';
+    getMyMedias().forEach(m => { html += `<option value="${m.id}">${m.name}</option>`; });
+    select.innerHTML = html;
+    document.getElementById('diffusionDate').value = new Date().toISOString().split('T')[0];
+}
+
+document.getElementById('diffusionForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const media = DB.medias.find(m => m.id === document.getElementById('mediaPartner').value);
+    DB.diffusions.push({
+        id: Date.now().toString(),
+        mediaId: document.getElementById('mediaPartner').value,
+        mediaName: media ? media.name : 'Inconnu',
+        date: document.getElementById('diffusionDate').value,
+        contentTitle: document.getElementById('contentTitle').value,
+        contentType: document.getElementById('contentType').value,
+        duration: document.getElementById('duration').value || 0,
+        owner: currentUser.username
+    });
+    showNotification('✅ Diffusion enregistrée !');
+    e.target.reset();
+    populateMediaSelect();
+    displayDiffusionList();
+    syncToCloud();
+});
+
+function displayDiffusionList() {
+    const list = document.getElementById('diffusionList');
+    const myDiffusions = getMyDiffusions();
+    
+    if (myDiffusions.length === 0) { 
+        list.innerHTML = '<p>Aucune diffusion. Ajoutez-en une ci-dessus !</p>'; 
+        return; 
+    }
+    
+    let html = '<table><thead><tr><th>Date</th><th>Média</th><th>Contenu</th><th>Type</th><th>Durée</th>';
+    if (currentUser.role === 'admin') html += '<th>Par</th>';
+    html += '</tr></thead><tbody>';
+    
+    myDiffusions.slice().reverse().slice(0, 50).forEach(d => {
+        html += `<tr><td>${new Date(d.date).toLocaleDateString('fr-FR')}</td><td>${d.mediaName}</td><td>${d.contentTitle}</td><td>${d.contentType}</td><td>${d.duration} min</td>`;
+        if (currentUser.role === 'admin') html += `<td><small>${d.owner}</small></td>`;
+        html += `</tr>`;
+    });
+    html += '</tbody></table>';
+    if (myDiffusions.length > 50) html += `<p style="margin-top:1rem; color:#666;">Affichage des 50 dernières sur ${myDiffusions.length}</p>`;
+    list.innerHTML = html;
+}
+
+// ========== TABLEAU DE BORD ==========
+let charts = {};
+function updateDashboard() {
+    const myMedias = getMyMedias();
+    const myDiffusions = getMyDiffusions();
+    
+    document.getElementById('totalMedias').textContent = myMedias.length;
+    document.getElementById('totalDiffusions').textContent = myDiffusions.length;
+    const now = new Date();
+    document.getElementById('monthDiffusions').textContent = myDiffusions.filter(d => new Date(d.date).getMonth() === now.getMonth()).length;
+    document.getElementById('totalDuration').textContent = (myDiffusions.reduce((s, d) => s + parseInt(d.duration || 0), 0) / 60).toFixed(1) + 'h';
+    
+    Object.values(charts).forEach(c => c.destroy());
+    charts = {};
+    
+    const labels = [], data = [];
+    for (let i = 29; i >= 0; i--) {
+        const date = new Date(); date.setDate(date.getDate() - i);
+        labels.push(date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }));
+        data.push(myDiffusions.filter(d => d.date === date.toISOString().split('T')[0]).length);
+    }
+    charts.trend = new Chart(document.getElementById('trendChart'), { 
+        type: 'line', 
+        data: { labels, datasets: [{ label: 'Diffusions', data, borderColor: '#667eea', tension: 0.4 }] } 
+    });
+    
+    const byMedia = {};
+    myDiffusions.forEach(d => { byMedia[d.mediaName] = (byMedia[d.mediaName] || 0) + 1; });
+    const sorted = Object.entries(byMedia).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    charts.topMedias = new Chart(document.getElementById('topMediasChart'), { 
+        type: 'bar', 
+        data: { labels: sorted.map(s => s[0]), datasets: [{ data: sorted.map(s => s[1]), backgroundColor: '#667eea' }] }, 
+        options: { indexAxis: 'y', plugins: { legend: { display: false } } } 
+    });
+}
+
+// ========== RAPPORTS ==========
+function generateReport() {
+    const now = new Date();
+    let startDate = new Date();
+    const period = document.getElementById('reportPeriod').value;
+    
+    if (period === 'week') startDate.setDate(now.getDate() - 7);
+    else if (period === 'month') startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    else if (period === 'quarter') startDate = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+    else if (period === 'year') startDate = new Date(now.getFullYear(), 0, 1);
+    
+    const filtered = getMyDiffusions().filter(d => new Date(d.date) >= startDate);
+    if (filtered.length === 0) { 
+        showNotification('❌ Aucune donnée pour cette période', 'error'); 
+        return; 
+    }
+    
+    const totalDuration = filtered.reduce((s, d) => s + parseInt(d.duration || 0), 0);
+    const ownerLabel = currentUser.role === 'admin' ? 'Vue globale (Tous les utilisateurs)' : `Utilisateur : ${currentUser.fullname}`;
+    
+    let html = `<h1 style="color: #667eea;">CRES MEDIA MONITOR</h1>
+    <h2>Rapport de diffusion</h2>
+    <p style="color:#666;">Période : ${startDate.toLocaleDateString('fr-FR')} au ${now.toLocaleDateString('fr-FR')}</p>
+    <p style="color:#666;">${ownerLabel}</p>
+    <hr style="margin: 1rem 0;">
+    <p><strong>${filtered.length}</strong> diffusions | <strong>${(totalDuration/60).toFixed(1)}h</strong> de diffusion au total</p>`;
+    
+    document.getElementById('reportContent').innerHTML = html;
+    document.getElementById('reportPreviewSection').style.display = 'block';
+}
+
+function downloadPDF() {
+    html2pdf().from(document.getElementById('reportContent')).save(`Rapport_${currentUser.username}_${new Date().toISOString().split('T')[0]}.pdf`);
+    showNotification('✅ PDF téléchargé !');
+}
+
+// ========== IMPORT DE FICHIERS ==========
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+        
+        let count = 0;
+        jsonData.forEach(row => {
+            if (row.date && row.media && row.titre) {
+                let media = DB.medias.find(m => m.name.toLowerCase() === row.media.toLowerCase() && m.owner === currentUser.username);
+                if (!media) {
+                    media = { 
+                        id: Date.now().toString() + Math.random(), 
+                        name: row.media, 
+                        type: 'radio_fm', 
+                        owner: currentUser.username 
+                    };
+                    DB.medias.push(media);
+                }
+                
+                DB.diffusions.push({
+                    id: Date.now().toString() + Math.random(),
+                    mediaId: media.id,
+                    mediaName: row.media,
+                    date: new Date(row.date).toISOString().split('T')[0],
+                    contentTitle: row.titre,
+                    contentType: row.type || 'autre',
+                    duration: row.duree || 0,
+                    owner: currentUser.username
+                });
+                count++;
+            }
+        });
+        
+        document.getElementById('importResult').innerHTML = `<div style="padding: 1rem; background: #e8f5e9; border-radius: 5px;"><strong>✅ ${count} diffusions importées dans votre espace !</strong></div>`;
+        showNotification(`✅ ${count} diffusions importées !`);
+        syncToCloud();
+    };
+    reader.readAsArrayBuffer(file);
+});
+
+function downloadTemplate() {
+    const ws = XLSX.utils.aoa_to_sheet([
+        ['date', 'media', 'titre', 'type', 'duree'],
+        ['2026-07-15', 'Radio Lomé', 'Journal du matin', 'emission', 30],
+        ['2026-07-15', 'Flirt FM', 'Top 10 africain', 'musique', 60]
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Diffusions');
+    XLSX.writeFile(wb, 'modele_import_cres.xlsx');
+    showNotification('✅ Modèle téléchargé !');
+}
+
+// ========== NOTIFICATIONS ==========
+function showNotification(message, type = 'success') {
+    const notif = document.createElement('div');
+    notif.className = 'notification' + (type === 'error' ? ' error' : '');
+    notif.textContent = message;
+    document.body.appendChild(notif);
+    setTimeout(() => notif.remove(), 3000);
+}
+
+// ========== DÉMARRAGE ==========
+initSystem();
+
+// Service Worker PWA
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('✅ Service Worker enregistré'))
+            .catch(err => console.log('⚠️ Service Worker non supporté'));
+    });
+}
+</script>
+</body>
+</html>
